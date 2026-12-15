@@ -453,6 +453,12 @@ kbd{font:inherit;font-size:11px;opacity:.75;margin-left:4px}
 .rm-list i{font-style:normal;flex:none;width:20px;height:20px;border-radius:50%;background:#e8553d;color:#fff;font-size:11px;font-weight:700;display:flex;align-items:center;justify-content:center}
 .rm-note{font-size:12px;color:var(--muted);margin:10px 0 6px}
 .day-hero{min-height:clamp(120px,14vw,160px)}
+.lm-lbl{display:block;position:absolute;transform:translateX(-50%);white-space:nowrap;font:700 12px/1.1 system-ui,sans-serif;color:#fff;text-shadow:0 0 3px #000,0 0 3px #000,0 1px 2px #000;pointer-events:none}
+.lm-lbl.minor{font-weight:600;font-size:11px;color:#f3f0d8}
+.lm-lbl.sea{font-style:italic;font-weight:500;font-size:13px;color:#bfe3f5;letter-spacing:.08em}
+.lm-far .lm-lbl.minor{display:none}
+.status{margin-top:16px}
+.rm,.mm{background:#0f3b57}
 .card-links{display:flex;gap:14px;flex-wrap:wrap;margin-top:auto}
 .pill.day-chip{background:var(--gold-soft);color:#7a5410}
 @media(max-width:860px){.day-cols{grid-template-columns:1fr}.day-side{position:static}.rm{height:300px}.dtab{flex-basis:118px}}
@@ -557,6 +563,12 @@ function render(){
   h+='<div class="toolrow">';
   if(!locked)h+='<button class="btn ai-btn" type="button" data-act="ai">AI 검색</button>';
   h+='<button class="btn edit-toggle lock-btn '+(locked?"red":"ghost")+'" type="button" data-act="lock" aria-pressed="'+locked+'">'+(locked?"편집 켜기":"읽기 모드")+'</button></div>';
+  h+='<section class="status" aria-label="한눈에 보기">';
+  h+='<div class="stat"><b>'+(dd==null?"-":dd>0?"D-"+dd:"D-day")+'</b><span>1월 1일 17:20 인천 출발 (KE675)</span></div>';
+  h+='<div class="stat"><b>'+done+' / '+qs.length+'</b><span>예약 할 일 완료</span><div class="bar"><i style="width:'+(qs.length?done/qs.length*100:0)+'%"></i></div></div>';
+  h+='<div class="stat"><b>'+won(paid)+'</b><span>결제한 금액</span></div>';
+  h+='<div class="stat next"><b>'+(next?esc(next.text):"남은 퀘스트 없음")+'</b><span>'+(next?"다음 마감 "+fmtMD(next.due)+dueWord(next.due):"모두 끝냈어요")+'</span></div>';
+  h+='</section>';
   var SD=sortedDays();DAYOPTS.length=0;DAYOPTS.push("미정");SD.forEach(function(x){DAYOPTS.push(dayLabel(x))});
   if(SD.length&&curDay!=="_pool"&&!SD.some(function(x){return x.id===curDay}))curDay=pickDay(SD);
   var nPool=(S.places||[]).filter(function(p){return !p.day||DAYOPTS.indexOf(p.day)<1}).length;
@@ -570,12 +582,6 @@ function render(){
   if(showDraftBanner){h+='<div class="banner" role="status"><span>이 브라우저에 저장하지 않은 수정 '+draft.n+'건이 남아 있어요.</span><button class="btn sm" data-act="draft-load" type="button">수정본 불러오기</button><button class="btn sm ghost" data-act="draft-drop" type="button">버리기</button></div>'}
   var hintSeen=false;try{hintSeen=localStorage.getItem("pk-hint")==="1"}catch(e){}
   if(!locked&&!hintSeen)h+='<div class="hint" role="note"><span>글자를 누르면 바로 고쳐지고, ⋮⋮를 잡고 끌면 순서가 바뀌어요. 휴대폰에서는 일정·할 일을 오른쪽으로 밀면 완료, 왼쪽으로 밀면 삭제예요. 다 고치면 아래 저장하기를 눌러 주세요.</span><button class="btn sm ghost" type="button" data-act="hint-x">알겠어요</button></div>';
-  h+='<section class="status" aria-label="한눈에 보기">';
-  h+='<div class="stat"><b>'+(dd==null?"-":dd>0?"D-"+dd:"D-day")+'</b><span>1월 1일 17:20 인천 출발 (KE675)</span></div>';
-  h+='<div class="stat"><b>'+done+' / '+qs.length+'</b><span>예약 할 일 완료</span><div class="bar"><i style="width:'+(qs.length?done/qs.length*100:0)+'%"></i></div></div>';
-  h+='<div class="stat"><b>'+won(paid)+'</b><span>결제한 금액</span></div>';
-  h+='<div class="stat next"><b>'+(next?esc(next.text):"남은 퀘스트 없음")+'</b><span>'+(next?"다음 마감 "+fmtMD(next.due)+dueWord(next.due):"모두 끝냈어요")+'</span></div>';
-  h+='</section>';
   h+='<nav class="tabs" role="tablist" aria-label="섹션">';
   TABS.forEach(function(t){var n=(q||city)?countFor(t.k):0;h+='<button class="tab" role="tab" type="button" data-tab="'+t.k+'" aria-selected="'+(tab===t.k)+'">'+t.l+((q||city)?'<span class="n">'+n+'</span>':"")+'</button>'});
   h+='</nav>';
@@ -1217,15 +1223,15 @@ function miniMap(col,o){
   if(!hasGeo(o))return locked?"":'<p class="mm-none">좌표가 없어서 지도를 못 띄웠어요. 연필 버튼 → 좌표 칸에 구글 지도 링크를 붙여 넣으세요.</p>';
   var qq=o.q||o.addr||o.name||"";
   var gl="https://www.google.com/maps/search/?api=1&query="+encodeURIComponent(qq||(o.lat+","+o.lng));
-  if(GH)return '<div class="mm mm-g"><iframe title="'+esc(o.name)+' 구글 지도" src="https://maps.google.com/maps?q='+encodeURIComponent(qq||(o.lat+","+o.lng))+'&z=14&hl=ko&output=embed" loading="lazy" referrerpolicy="no-referrer-when-downgrade" allowfullscreen></iframe></div>';
+  if(GH)return '<div class="mm mm-g"><iframe title="'+esc(o.name)+' 구글 지도" src="https://maps.google.com/maps?q='+encodeURIComponent(qq||(o.lat+","+o.lng))+'&z=14&hl=en&output=embed" loading="lazy" referrerpolicy="no-referrer-when-downgrade" allowfullscreen></iframe></div>';
   return '<div class="mm-wrap"><div class="mm" data-mm="'+col+':'+esc(o.id)+'" data-lat="'+o.lat+'" data-lng="'+o.lng+'"></div><a class="mm-g-link" href="'+esc(gl)+'" target="_blank" rel="noopener">'+IC.pin+'구글 지도에서 열기</a></div>';
 }
 var lmT=null;
-function lmTiles(){if(!lmT)lmT=fetch("tiles.json").then(function(r){if(!r.ok)throw 0;return r.json()}).catch(function(){lmT=null;return null});return lmT}
+function lmTiles(){if(!lmT)lmT=fetch("tiles-en.json").then(function(r){if(!r.ok)throw 0;return r.json()}).catch(function(){lmT=null;return null});return lmT}
 function lmLayer(L){
-  if(GH)return L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png",{minZoom:9,maxZoom:16,attribution:'&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>'});
+  if(GH)return L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}",{minZoom:9,maxZoom:16,attribution:'Tiles &copy; Esri, Maxar, Earthstar Geographics'});
   var G=L.GridLayer.extend({createTile:function(c,done){
-    var cv=document.createElement("canvas");cv.width=cv.height=256;var x=cv.getContext("2d");x.fillStyle="#aad3df";x.fillRect(0,0,256,256);
+    var cv=document.createElement("canvas");cv.width=cv.height=256;var x=cv.getContext("2d");x.fillStyle="#0f3b57";x.fillRect(0,0,256,256);
     var d=0;while(c.z-d>=9&&!TSET[(c.z-d)+"_"+(c.x>>d)+"_"+(c.y>>d)])d++;
     if(c.z-d<9){setTimeout(function(){done(null,cv)},0);return cv}
     var k=(c.z-d)+"_"+(c.x>>d)+"_"+(c.y>>d),sz=256/Math.pow(2,d),sx=(c.x-((c.x>>d)<<d))*sz,sy=(c.y-((c.y>>d)<<d))*sz;
@@ -1234,12 +1240,12 @@ function lmLayer(L){
       if(!T||!T[k]){done(null,cv);return}
       var im=tileImg[k];
       if(im&&im.complete&&im.naturalWidth){draw(im);return}
-      if(!im){im=tileImg[k]=new Image();im.src="data:image/png;base64,"+T[k]}
+      if(!im){im=tileImg[k]=new Image();im.src="data:image/jpeg;base64,"+T[k]}
       im.addEventListener("load",function(){draw(im)});im.addEventListener("error",function(){done(null,cv)});
     });
     return cv;
   }});
-  return new G({minZoom:9,maxZoom:16,attribution:'&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>'});
+  return new G({minZoom:9,maxZoom:16,attribution:'Tiles &copy; Esri, Maxar, Earthstar Geographics'});
 }
 function lmPin(L,p,main){
   var c=KCOL[p.kind]||"#888";
@@ -1250,10 +1256,19 @@ function lmPin(L,p,main){
   m.bindPopup(d,{closeButton:false});
   return m;
 }
+var LM_LBL=[["Phuket Old Town",7.8858,98.3885,1],["Patong",7.896,98.300,1],["Karon",7.846,98.297,1],["Kata",7.820,98.300,1],["Rawai",7.779,98.325,1],["Chalong",7.838,98.338,1],["Phuket Airport",8.111,98.307,1],["Kamala",7.953,98.283,1],["Bang Tao",7.990,98.295,1],["Thalang",8.030,98.335,1],["Phi Phi Don",7.741,98.774,1],["Phi Phi Leh",7.686,98.768,1],["Koh Yao Yai",7.950,98.580,1],["Andaman Sea",7.700,98.540,2],
+["Kata Noi",7.807,98.299,0],["Promthep Cape",7.762,98.305,0],["Nai Harn",7.777,98.304,0],["Karon Viewpoint",7.796,98.302,0],["Big Buddha",7.8277,98.3128,0],["Wat Chalong",7.8468,98.3369,0],["Cape Panwa",7.805,98.408,0],["Koh Hey (Coral Island)",7.748,98.376,0],["Koh Lon",7.790,98.370,0],["Maya Bay",7.676,98.762,0],["Bamboo Island",7.815,98.802,0],["Rassada Pier",7.857,98.405,0],["Koh Racha Yai",7.600,98.366,0],["Surin",7.975,98.279,0],["Mai Khao",8.170,98.300,0],["Koh Sirey",7.880,98.430,0],["Rawai Seafood Market",7.7745,98.3285,0]];
+function lmLabels(L,m,el){
+  LM_LBL.forEach(function(l){
+    var ic=L.divIcon({className:"",html:'<span class="lm-lbl'+(l[3]===2?" sea":l[3]?"":" minor")+'">'+l[0]+'</span>',iconSize:[0,0],iconAnchor:[0,-12]});
+    L.marker([l[1],l[2]],{icon:ic,interactive:false,keyboard:false,zIndexOffset:-500}).addTo(m);
+  });
+  var f=function(){el.classList.toggle("lm-far",m.getZoom()<12)};m.on("zoomend",f);m.whenReady(f);
+}
 function lmMake(L,el,opt){
   var m=L.map(el,{minZoom:9,maxZoom:16,maxBounds:[[7.45,98.05],[8.35,99.0]],maxBoundsViscosity:.8,zoomControl:true,scrollWheelZoom:!!opt.wheel,attributionControl:true});
   m.attributionControl.setPrefix(false);
-  lmLayer(L).addTo(m);lmaps.push(m);return m;
+  lmLayer(L).addTo(m);lmLabels(L,m,el);lmaps.push(m);return m;
 }
 function lmInit(){
   lmaps.forEach(function(m){try{m.remove()}catch(e){}});lmaps=[];
